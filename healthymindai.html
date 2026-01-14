@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Calm Buddy</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f6f7fb; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .card { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    .sub { margin: 0 0 12px; color: #555; font-size: 14px; line-height: 1.4; }
+    .chat { height: 360px; overflow: auto; padding: 12px; background: #fafafa; border-radius: 12px; border: 1px solid #eee; }
+    .msg { margin: 10px 0; display: flex; }
+    .me { justify-content: flex-end; }
+    .bubble { max-width: 80%; padding: 10px 12px; border-radius: 14px; line-height: 1.35; font-size: 14px; }
+    .bubble.me { background: #dfe8ff; }
+    .bubble.bot { background: #ffffff; border: 1px solid #eee; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    input { flex: 1; padding: 10px 12px; border-radius: 12px; border: 1px solid #ddd; font-size: 14px; }
+    button { padding: 10px 12px; border: 0; border-radius: 12px; cursor: pointer; background: #2f5bff; color: white; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip { background: #eef2ff; border: 1px solid #dde3ff; color: #1f2a66; padding: 8px 10px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+    .footer { margin-top: 12px; font-size: 12px; color: #666; line-height: 1.35; }
+    .footer strong { color: #333; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Calm Buddy</h1>
+      <p class="sub">
+        A supportive, educational chat to help you slow down, feel grounded, and find a next step.
+        It’s not a medical professional.
+      </p>
+
+      <div id="chat" class="chat" aria-live="polite"></div>
+
+      <div class="chips">
+        <div class="chip" onclick="quick('I feel anxious right now')">I feel anxious now</div>
+        <div class="chip" onclick="quick('I think I am panicking')">I might be panicking</div>
+        <div class="chip" onclick="quick('I have test anxiety')">Test anxiety</div>
+        <div class="chip" onclick="quick('I am worried what people think')">Social anxiety</div>
+        <div class="chip" onclick="quick('Give me a breathing exercise')">Breathing</div>
+        <div class="chip" onclick="quick('Give me grounding')">Grounding</div>
+      </div>
+
+      <div class="row">
+        <input id="input" placeholder="Type how you’re feeling… (e.g., 'my heart is racing')" />
+        <button onclick="send()">Send</button>
+      </div>
+
+      <div class="footer">
+        <strong>Safety note:</strong> If you’re in immediate danger or thinking about self-harm,
+        call/text <strong>988</strong> (U.S.) or contact your local emergency number.
+        If you can, reach out to a trusted adult, counselor, or healthcare professional.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const input = document.getElementById("input");
+
+    function addMsg(text, who="bot") {
+      const row = document.createElement("div");
+      row.className = "msg " + (who === "me" ? "me" : "");
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + (who === "me" ? "me" : "bot");
+      bubble.innerText = text;
+      row.appendChild(bubble);
+      chat.appendChild(row);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function normalize(s) {
+      return (s || "").toLowerCase().trim();
+    }
+
+    function includesAny(text, arr) {
+      return arr.some(k => text.includes(k));
+    }
+
+    function breathingScript() {
+      return [
+        "Let’s do a quick breathing reset (about 60 seconds).",
+        "1) Inhale through your nose for 4…",
+        "2) Hold for 4…",
+        "3) Exhale slowly for 6…",
+        "Repeat 3 times. I’ll wait with you: inhale 4… hold 4… exhale 6…",
+        "When you’re done, tell me: is your body feeling even 1% calmer?"
+      ].join("\n");
+    }
+
+    function grounding54321() {
+      return [
+        "Grounding (5–4–3–2–1). Look around and name:",
+        "5 things you can see",
+        "4 things you can feel (feet on floor, chair, hoodie texture)",
+        "3 things you can hear",
+        "2 things you can smell",
+        "1 thing you can taste (or one thing you’re grateful for right now).",
+        "Reply with any items you notice — even a few is great."
+      ].join("\n");
+    }
+
+    function reassuranceCore() {
+      return [
+        "I’m here with you. Anxiety can feel loud, but it’s not dangerous — it’s your body’s alarm system being extra sensitive.",
+        "This feeling is temporary. You don’t have to solve everything right now.",
+        "Let’s focus on one tiny next step."
+      ].join("\n");
+    }
+
+    function testAnxietyTips() {
+      return [
+        "Test anxiety is super common. Here are quick tools that actually help:",
+        "• 30-second reset: drop shoulders, slow exhale, unclench jaw",
+        "• ‘Two-column’ thought: What I can control (breathing, effort) vs. can’t (perfect score)",
+        "• Start with the easiest question to build momentum",
+        "Want a 1-minute pre-test routine or a during-test routine?"
+      ].join("\n");
+    }
+
+    function socialAnxietyTips() {
+      return [
+        "Social anxiety often makes your brain overestimate how much people notice you.",
+        "Try this reframe: ‘People are usually focused on themselves, not judging me.’",
+        "Small step options:",
+        "• Make eye contact + quick smile",
+        "• Ask one simple question (‘How was your day?’)",
+        "• Give yourself permission to be ‘good enough,’ not perfect.",
+        "Want a script for what to say in a specific situation?"
+      ].join("\n");
+    }
+
+    function panicSupport() {
+      return [
+        "If you feel like you’re panicking: you’re not alone — and it will pass.",
+        "A panic wave usually peaks and then comes down.",
+        "Try this right now:",
+        "• Put one hand on your chest, one on your stomach",
+        "• Exhale longer than you inhale (inhale 3, exhale 6) for 5 rounds",
+        "• Say: ‘This is anxiety. I am safe. This will pass.’",
+        "Want breathing, grounding, or a quick distraction technique?"
+      ].join("\n");
+    }
+
+    function reply(userText) {
+      const t = normalize(userText);
+
+      // Safety triage keywords (keep simple + non-invasive)
+      if (includesAny(t, ["suicid", "kill myself", "self harm", "hurt myself", "end it"])) {
+        return [
+          "I’m really sorry you’re feeling this way. You don’t have to handle it alone.",
+          "If you’re in immediate danger or might act on these thoughts, call your local emergency number now.",
+          "In the U.S., you can call or text 988 for the Suicide & Crisis Lifeline.",
+          "If you can, tell a trusted adult/counselor right now. If you want, tell me: are you in immediate danger?"
+        ].join("\n");
+      }
+
+      if (includesAny(t, ["breath", "breathing", "cant breathe", "can't breathe"])) return breathingScript();
+      if (includesAny(t, ["ground", "grounding", "dizzy", "unreal", "detached"])) return grounding54321();
+      if (includesAny(t, ["panic", "panicking", "panic attack"])) return panicSupport();
+      if (includesAny(t, ["test", "exam", "quiz"])) return testAnxietyTips();
+      if (includesAny(t, ["people", "judging", "embarrass", "awkward", "social"])) return socialAnxietyTips();
+
+      if (includesAny(t, ["anxious", "anxiety", "stress", "worried", "overthinking", "nervous"])) {
+        return reassuranceCore() + "\n\nPick one:\n• breathing\n• grounding\n• a quick ‘calm plan’ for school";
+      }
+
+      // Default supportive response
+      return [
+        "Thanks for sharing. I’m here.",
+        "If you tell me what’s making you feel this way (school, friends, family, health, or ‘not sure’), I can suggest a couple calm next steps.",
+        "Do you want reassurance, a coping tool, or a distraction?"
+      ].join("\n");
+    }
+
+    function send() {
+      const text = input.value.trim();
+      if (!text) return;
+      addMsg(text, "me");
+      input.value = "";
+      setTimeout(() => addMsg(reply(text), "bot"), 200);
+    }
+
+    function quick(text) {
+      input.value = text;
+      send();
+    }
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") send();
+    });
+
+    // Start message
+    addMsg("Hi — I’m Calm Buddy. What’s going on right now? If you want, choose a button or type it out.");
+  </script>
+</body>
+</html>
+ 
